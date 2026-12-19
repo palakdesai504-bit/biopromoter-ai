@@ -487,10 +487,10 @@ def _smith_waterman_local(q: str, s: str) -> Dict[str, Any]:
     return {
         "score": round(float(max_score), 2),
         "alignment_length": aln_len,
-        "matches": matches,
-        "mismatches": mismatches,
-        "insertions": insertions,
-        "deletions": deletions,
+        "matches": int(matches),
+        "mismatches": int(mismatches),
+        "insertions": int(insertions),
+        "deletions": int(deletions),
         "identity_percent": round((matches / aln_len) * 100.0, 2) if aln_len > 0 else 0.0,
         "query_coverage_percent": round(min(100.0, (aligned_q_residues / len(q)) * 100.0), 2),
         "query_aligned": q_aligned,
@@ -575,10 +575,13 @@ def local_sequence_alignment(query: str, subject: str) -> Dict[str, Any]:
     insertions = 0  # gaps in subject (extra bases in query)
     deletions = 0   # gaps in query (extra bases in subject)
 
-    prev_q_end = q_blocks[0][0]
-    prev_s_end = s_blocks[0][0]
+    # PairwiseAligner returns NumPy integer coordinates. Convert them before
+    # arithmetic so gap counts and response fields remain JSON-serializable.
+    prev_q_end = int(q_blocks[0][0])
+    prev_s_end = int(s_blocks[0][0])
 
     for (q_start, q_end), (s_start, s_end) in zip(q_blocks, s_blocks):
+        q_start, q_end, s_start, s_end = map(int, (q_start, q_end, s_start, s_end))
         # Gap between blocks
         q_gap = q_start - prev_q_end
         s_gap = s_start - prev_s_end
